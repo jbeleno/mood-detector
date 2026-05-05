@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
-"""
-Advanced Mood State Detector - Main Entry Point
+"""Advanced Mood State Detector — entry point.
 
-This is the main entry point for the emotion detection application.
-It initializes and runs the MoodDetector with proper error handling.
+Initializes the MoodDetector and runs the detection loop with structured
+error handling and exit codes.
 
 Usage:
     python main.py
 
 Requirements:
-    - Python 3.8+
-    - OpenCV
+    - Python 3.10+
+    - OpenCV (opencv-python)
     - MediaPipe
-    - NumPy
+    - NumPy < 2 (MediaPipe wheels still target numpy 1.x)
     - Connected webcam
 
-Author: Your Name
-Version: 2.0.0
+Author: Jesús Beleño
 """
 
 import sys

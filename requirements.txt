@@ -1,16 +1,12 @@
 # Core dependencies
-opencv-python==4.8.1.78
-mediapipe==0.10.8
-numpy==1.24.3
+# Note: install opencv-python OR opencv-contrib-python, NEVER both —
+# they ship the same module and the second install silently shadows the first.
+opencv-python==4.10.0.84
+mediapipe==0.10.21
+
+# NumPy is pinned to 1.x because MediaPipe wheels (as of 0.10.21) still target
+# numpy 1.x. Upgrading to numpy 2.x triggers ImportError on import mediapipe.
+numpy==1.26.4
 
 # Visualization
-matplotlib==3.8.2
-
-# Optional: For better performance
-opencv-contrib-python==4.8.1.78
-
-# Development dependencies (optional)
-# black==23.12.1
-# flake8==7.0.0
-# mypy==1.8.0
-# pytest==7.4.4
+matplotlib==3.9.3
