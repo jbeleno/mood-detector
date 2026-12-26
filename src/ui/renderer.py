@@ -146,7 +146,7 @@ class UIRenderer:
         """Draw emotion name with its colored circle."""
         emoji_x, emoji_y = x + 30, y + 80
 
-        # Draw circular background for emoji
+        # Draw the colored circle
         cv2.circle(overlay, (emoji_x + 20, emoji_y - 10), 25, color, -1)
         cv2.circle(overlay, (emoji_x + 20, emoji_y - 10), 25, (255, 255, 255), 2)
 
@@ -217,10 +217,9 @@ class UIRenderer:
         """Draw detailed facial metrics."""
         metrics_y = y + 150
         metrics_texts = [
-            f"Mouth curvature: {metrics['mouth_curve']:.3f}",
-            f"Mouth openness: {metrics['mouth_openness']:.3f}",
-            f"Eyebrow position: {metrics['eyebrow_position']:.3f}",
-            f"Eye openness: {metrics['eye_openness']:.3f}",
+            f"Smile: {metrics['smile']:.3f}",
+            f"Mouth frown: {metrics['frown']:.3f}",
+            f"Brow down: {metrics['brow_down']:.3f}",
         ]
 
         for i, text in enumerate(metrics_texts):
@@ -285,17 +284,26 @@ class UIRenderer:
         # Inner filled circle
         cv2.circle(overlay, (center_x, center_y), radius, color, -1)
 
-        # Emoji
-        emoji = self.emotion_config.emojis.get(emotion, "😐")
-        cv2.putText(
-            overlay,
-            emoji,
-            (center_x - 10, center_y + 5),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.6,
-            (255, 255, 255),
-            2,
-        )
+        self._draw_face(overlay, emotion, (center_x, center_y))
+
+    def _draw_face(self, overlay: np.ndarray, emotion: str, center: Tuple[int, int]) -> None:
+        """Draw the emotion as a face made of circles, lines and arcs."""
+        x, y = center
+        white = (255, 255, 255)
+        for side in (-1, 1):
+            cv2.circle(overlay, (x + side * 10, y - 6), 3, white, -1, cv2.LINE_AA)
+
+        if emotion == "Happy":
+            cv2.ellipse(overlay, (x, y + 5), (13, 10), 0, 0, 180, white, 2, cv2.LINE_AA)
+        elif emotion == "Neutral":
+            cv2.line(overlay, (x - 12, y + 11), (x + 12, y + 11), white, 2, cv2.LINE_AA)
+        else:
+            cv2.ellipse(overlay, (x, y + 15), (13, 8), 0, 180, 360, white, 2, cv2.LINE_AA)
+
+        if emotion == "Angry":
+            for side in (-1, 1):
+                outer, inner = (x + side * 17, y - 17), (x + side * 4, y - 10)
+                cv2.line(overlay, outer, inner, white, 2, cv2.LINE_AA)
 
     def draw_landmarks(
         self, image: np.ndarray, landmarks: Any

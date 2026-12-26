@@ -26,15 +26,16 @@ def test_sample_portrait_goes_through_the_whole_pipeline(tmp_path):
         landmarker.close()
 
     assert len(faces) == 1
-    assert len(faces[0]) == 478
+    assert len(faces[0].landmarks) == 478
+    assert len(faces[0].blendshapes) == 52
     assert empty == []
 
-    result = EmotionClassifier().classify_emotion(FacialAnalyzer().analyze_face(faces[0]))
+    result = EmotionClassifier().classify_emotion(FacialAnalyzer().analyze_face(faces[0].blendshapes))
     assert result.emotion == "Happy"
 
     drawn = image.copy()
     renderer = UIRenderer()
-    renderer.draw_landmarks(drawn, faces[0])
-    renderer.draw_contours(drawn, faces[0])
+    renderer.draw_landmarks(drawn, faces[0].landmarks)
+    renderer.draw_contours(drawn, faces[0].landmarks)
     renderer.draw_emotion_overlay(drawn, result, session_time=1, emotion_duration=1)
     assert not np.array_equal(drawn, image)

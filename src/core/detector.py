@@ -57,7 +57,7 @@ class MoodDetector:
 
         # Session tracking
         self.statistics = SessionStatistics()
-        self.current_emotion = "Happy"
+        self.current_emotion = None
         self.emotion_duration = 0
 
     def run(self) -> None:
@@ -89,9 +89,9 @@ class MoodDetector:
 
                 # Process detections
                 if faces:
-                    for face_landmarks in faces:
+                    for face_landmarks, blendshapes in faces:
                         # Analyze facial features
-                        metrics = self.facial_analyzer.analyze_face(face_landmarks)
+                        metrics = self.facial_analyzer.analyze_face(blendshapes)
 
                         # Classify emotion
                         emotion_result = self.emotion_classifier.classify_emotion(
@@ -123,6 +123,7 @@ class MoodDetector:
                         self.ui_renderer.draw_contours(image, face_landmarks)
                 else:
                     # No face detected
+                    self.emotion_classifier.reset_history()
                     cv2.putText(
                         image,
                         "No face detected",
@@ -171,15 +172,15 @@ class MoodDetector:
             self._display_final_statistics()
 
     def _update_emotion_tracking(self, emotion: str) -> None:
-        """Update emotion tracking and statistics.
+        """Count this frame and how long the current emotion has lasted.
 
         Args:
             emotion: Current detected emotion.
         """
+        self.statistics.increment_emotion(emotion)
         if emotion != self.current_emotion:
             self.current_emotion = emotion
             self.emotion_duration = 0
-            self.statistics.increment_emotion(emotion)
         else:
             self.emotion_duration += 1
 
@@ -231,9 +232,10 @@ class MoodDetector:
         print("🎭 ADVANCED MOOD STATE DETECTOR 🎭")
         print("=" * 60)
         print("\n📊 DETECTED EMOTIONS:")
-        print("  😊 Happy  - Smile and positive expression")
-        print("  😢 Sad    - Expression of sadness or melancholy")
-        print("  😠 Angry  - Lowered eyebrows and angry expression")
+        print("  😐 Neutral - No expression above its threshold")
+        print("  😊 Happy   - Smile")
+        print("  😢 Sad     - Mouth corners pulled down")
+        print("  😠 Angry   - Lowered eyebrows")
 
         print("\n🎮 INTERACTIVE CONTROLS:")
         print("  'q' - Exit application")
@@ -244,8 +246,8 @@ class MoodDetector:
         print("  'h' - Show/hide help")
 
         print("\n💡 ADVANCED FEATURES:")
-        print("  • Improved algorithms for higher precision")
-        print("  • Temporal smoothing for stable results")
+        print("  • MediaPipe blendshapes")
+        print("  • Temporal smoothing of the detected emotion")
         print("  • Modern visual interface with animations")
         print("  • Real-time statistics with graphs")
 
@@ -301,7 +303,7 @@ class MoodDetector:
                     bar_length = int(percentage / 2)
                     bar = "█" * bar_length + "░" * (50 - bar_length)
                     print(
-                        f"  {emoji} {emotion:12} {count:4} times ({percentage:5.1f}%) {bar}"
+                        f"  {emoji} {emotion:12} {count:6} frames ({percentage:5.1f}%) {bar}"
                     )
 
         print("\n🎉 Thank you for using the Advanced Mood State Detector!")

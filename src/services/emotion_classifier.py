@@ -1,219 +1,84 @@
-"""
-Emotion classification service.
-
-This module implements the emotion detection logic using facial metrics
-and temporal smoothing algorithms.
-"""
+"""Emotion classification from facial metrics, with temporal smoothing."""
 
 from collections import deque
-from typing import Dict, Optional, Tuple
-
-import numpy as np
+from typing import Dict
 
 from config.settings import APP_CONFIG
 from src.models.emotion_data import EmotionResult, FacialMetrics
 
 
 class EmotionClassifier:
-    """Classifies emotions based on facial metrics.
+    """Picks the emotion whose blendshape clears its threshold, Neutral otherwise.
 
-    Uses a weighted scoring system to determine the most likely emotion
-    from facial feature measurements. Implements temporal smoothing to
-    reduce detection fluctuations.
-
-    Attributes:
-        thresholds: Detection threshold configuration.
-        history: Recent emotion detection history for smoothing.
+    Scores are averaged over the last frames, and the label only changes once
+    the new one has held for several frames in a row.
     """
 
     def __init__(self):
-        """Initialize the EmotionClassifier with configuration."""
         self.thresholds = APP_CONFIG["thresholds"]
         self.history_config = APP_CONFIG["history"]
-
-        # Emotion detection history for temporal smoothing
-        self.emotion_history: deque = deque(
-            maxlen=self.history_config.emotion_history_length
-        )
+        self.history: deque = deque(maxlen=self.history_config.smoothing_window)
+        self.reset_history()
 
     def classify_emotion(self, metrics: FacialMetrics) -> EmotionResult:
-        """Classify emotion from facial metrics.
+        """Classify the face of the current frame, taking recent frames into account."""
+        self.history.append(metrics)
+        average = FacialMetrics(
+            **{
+                name: sum(frame.to_dict()[name] for frame in self.history) / len(self.history)
+                for name in metrics.to_dict()
+            }
+        )
+        scores = self._calculate_emotion_scores(average)
+        self._update_label(self._pick(average))
 
-        Uses a multi-criteria weighted scoring system to determine the
-        most probable emotion from the provided facial measurements.
-
-        Args:
-            metrics: Facial metrics measurements.
-
-        Returns:
-            EmotionResult containing detected emotion and confidence.
-        """
-        # Calculate scores for each emotion
-        emotion_scores = self._calculate_emotion_scores(metrics)
-
-        # Get emotion with highest score
-        detected_emotion = max(emotion_scores, key=emotion_scores.get)
-        confidence = emotion_scores[detected_emotion]
-
-        # Apply temporal smoothing if history exists
-        if len(self.emotion_history) > 0:
-            confidence = self._apply_temporal_smoothing(
-                detected_emotion, confidence
-            )
-
-        # Create result object
-        result = EmotionResult(
-            emotion=detected_emotion,
-            confidence=confidence,
-            emotion_scores=emotion_scores,
+        return EmotionResult(
+            emotion=self.current_emotion,
+            confidence=scores[self.current_emotion],
+            emotion_scores=scores,
             metrics=metrics,
         )
 
-        # Update history
-        self._update_history(detected_emotion, confidence)
-
-        return result
-
-    def _calculate_emotion_scores(
-        self, metrics: FacialMetrics
-    ) -> Dict[str, float]:
-        """Calculate weighted scores for all emotions.
-
-        Args:
-            metrics: Facial metrics to analyze.
-
-        Returns:
-            Dictionary mapping emotion names to their scores (0 to 1).
-        """
-        scores = {"Happy": 0.0, "Sad": 0.0, "Angry": 0.0}
-
-        # ===== HAPPINESS DETECTION =====
-        if metrics.mouth_curve > self.thresholds.smile_threshold:
-            smile_score = min(
-                1.0, metrics.mouth_curve / self.thresholds.smile_threshold
-            )
-            # Bonus for slightly open mouth (broad smile)
-            if 0.1 < metrics.mouth_openness < 0.3:
-                smile_score *= 1.2
-            # Ensure score doesn't exceed 1.0
-            scores["Happy"] = min(1.0, smile_score)
-
-        # ===== SADNESS DETECTION =====
-        if metrics.mouth_curve < self.thresholds.frown_threshold:
-            frown_score = min(
-                1.0, abs(metrics.mouth_curve) / abs(self.thresholds.frown_threshold)
-            )
-            # Bonus for lowered eyebrows
-            if metrics.eyebrow_position < 0:
-                frown_score *= 1.1
-            # Ensure score doesn't exceed 1.0
-            scores["Sad"] = min(1.0, frown_score)
-
-        # ===== ANGER DETECTION =====
-        if metrics.eyebrow_position < -self.thresholds.eyebrow_raise_threshold:
-            anger_score = min(
-                1.0,
-                abs(metrics.eyebrow_position)
-                / abs(self.thresholds.eyebrow_raise_threshold),
-            )
-            # Bonus for closed mouth (frown)
-            if metrics.mouth_openness < 0.1:
-                anger_score *= 1.1
-            # Bonus for slight negative mouth curve
-            if metrics.mouth_curve < 0:
-                anger_score *= 1.05
-            # Ensure score doesn't exceed 1.0
-            scores["Angry"] = min(1.0, anger_score)
-
-        # ===== FALLBACK FOR LOW CONFIDENCE =====
-        max_score = max(scores.values())
-        if max_score < self.thresholds.min_confidence_score:
-            # Assign most probable base emotion
-            if metrics.mouth_curve > 0:
-                scores["Happy"] = 0.4
-            elif metrics.eyebrow_position < 0:
-                scores["Sad"] = 0.4
-            else:
-                scores["Angry"] = 0.4
-
+    def _calculate_emotion_scores(self, metrics: FacialMetrics) -> Dict[str, float]:
+        scores = {"Happy": metrics.smile, "Sad": metrics.frown, "Angry": metrics.brow_down}
+        scores = {name: min(1.0, max(0.0, score)) for name, score in scores.items()}
+        scores["Neutral"] = 1.0 - max(scores.values())
         return scores
 
-    def _apply_temporal_smoothing(
-        self, current_emotion: str, current_confidence: float
-    ) -> float:
-        """Apply temporal smoothing to reduce fluctuations.
+    def _pick(self, metrics: FacialMetrics) -> str:
+        """Return the emotion that exceeds its threshold by the widest ratio."""
+        scores = self._calculate_emotion_scores(metrics)
+        thresholds = {
+            "Happy": self.thresholds.smile_threshold,
+            "Sad": self.thresholds.frown_threshold,
+            "Angry": self.thresholds.brow_down_threshold,
+        }
+        over = {
+            name: scores[name] / limit
+            for name, limit in thresholds.items()
+            if scores[name] >= limit
+        }
+        # Smiling and laughing lower the brows too, so a smile rules out anger.
+        if "Happy" in over:
+            over.pop("Angry", None)
+        return max(over, key=over.get) if over else "Neutral"
 
-        Uses recent history to stabilize confidence values and reduce
-        rapid switching between emotions.
+    def _update_label(self, candidate: str) -> None:
+        if self.current_emotion is None:
+            self.current_emotion = candidate
+        if candidate == self.current_emotion:
+            self._pending, self._pending_frames = None, 0
+            return
 
-        Args:
-            current_emotion: Currently detected emotion.
-            current_confidence: Confidence score for current emotion.
-
-        Returns:
-            Smoothed confidence value.
-        """
-        if len(self.emotion_history) < self.history_config.temporal_smoothing_frames:
-            return current_confidence
-
-        # Get recent detections
-        recent_window = list(self.emotion_history)[
-            -self.history_config.temporal_smoothing_frames :
-        ]
-        recent_emotions = [e[0] for e in recent_window]
-        recent_confidences = [e[1] for e in recent_window]
-
-        # Reduce confidence if current emotion differs from recent ones
-        if current_emotion not in recent_emotions:
-            current_confidence *= 0.7
-
-        # Weighted average with recent history
-        avg_recent_confidence = np.mean(recent_confidences)
-        smoothed_confidence = current_confidence * 0.6 + avg_recent_confidence * 0.4
-
-        return float(smoothed_confidence)
-
-    def _update_history(self, emotion: str, confidence: float) -> None:
-        """Update emotion detection history.
-
-        Args:
-            emotion: Detected emotion name.
-            confidence: Confidence score.
-        """
-        import time
-
-        self.emotion_history.append((emotion, confidence, time.time()))
-
-    def get_dominant_emotion(self) -> Optional[Tuple[str, int]]:
-        """Get the most frequent emotion from recent history.
-
-        Analyzes recent detection history to determine the dominant emotion
-        based on frequency.
-
-        Returns:
-            Tuple of (emotion_name, count) or None if insufficient history.
-        """
-        if len(self.emotion_history) < self.history_config.dominant_emotion_frames:
-            return None
-
-        # Get recent emotions
-        recent_emotions = [
-            e[0]
-            for e in list(self.emotion_history)[
-                -self.history_config.dominant_emotion_frames :
-            ]
-        ]
-
-        # Count occurrences
-        emotion_counts: Dict[str, int] = {}
-        for emotion in recent_emotions:
-            emotion_counts[emotion] = emotion_counts.get(emotion, 0) + 1
-
-        # Find most frequent
-        dominant = max(emotion_counts, key=emotion_counts.get)
-        return (dominant, emotion_counts[dominant])
+        self._pending_frames = self._pending_frames + 1 if candidate == self._pending else 1
+        self._pending = candidate
+        if self._pending_frames >= self.history_config.label_hold_frames:
+            self.current_emotion = candidate
+            self._pending, self._pending_frames = None, 0
 
     def reset_history(self) -> None:
-        """Clear all emotion detection history."""
-        self.emotion_history.clear()
-
+        """Forget previous frames, so the next one is classified on its own."""
+        self.history.clear()
+        self.current_emotion = None
+        self._pending = None
+        self._pending_frames = 0

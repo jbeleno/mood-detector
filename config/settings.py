@@ -22,24 +22,11 @@ class CameraConfig:
 
 @dataclass(frozen=True)
 class DetectionThresholds:
-    """Emotion detection threshold values.
+    """Blendshape score (0 to 1) an expression must reach; below all of them is Neutral."""
 
-    These values have been calibrated for optimal precision and are used
-    to determine when specific emotions are detected.
-
-    Attributes:
-        smile_threshold: Minimum mouth curve value for smile detection.
-        frown_threshold: Maximum (negative) mouth curve for sadness detection.
-        mouth_open_threshold: Minimum mouth opening for expressions.
-        eyebrow_raise_threshold: Eyebrow position threshold for emotion detection.
-        min_confidence_score: Minimum score to consider emotion significant.
-    """
-
-    smile_threshold: float = 0.015
-    frown_threshold: float = -0.012
-    mouth_open_threshold: float = 0.025
-    eyebrow_raise_threshold: float = 0.008
-    min_confidence_score: float = 0.3
+    smile_threshold: float = 0.4
+    frown_threshold: float = 0.4
+    brow_down_threshold: float = 0.4
 
 
 @dataclass(frozen=True)
@@ -61,6 +48,7 @@ class EmotionConfig:
                 self,
                 "colors",
                 {
+                    "Neutral": (160, 160, 160),
                     "Happy": (34, 197, 94),  # Modern green
                     "Sad": (59, 130, 246),  # Soft blue
                     "Angry": (239, 68, 68),  # Vibrant red
@@ -72,6 +60,7 @@ class EmotionConfig:
                 self,
                 "bg_colors",
                 {
+                    "Neutral": (160, 160, 160, 30),
                     "Happy": (34, 197, 94, 30),
                     "Sad": (59, 130, 246, 30),
                     "Angry": (239, 68, 68, 30),
@@ -83,6 +72,7 @@ class EmotionConfig:
                 self,
                 "emojis",
                 {
+                    "Neutral": "😐",
                     "Happy": "😊",
                     "Sad": "😢",
                     "Angry": "😠",
@@ -97,7 +87,7 @@ class UIConfig:
     main_panel_width: int = 450
     main_panel_height: int = 280
     stats_panel_width: int = 300
-    stats_panel_height: int = 200
+    stats_panel_height: int = 230
     confidence_bar_width: int = 200
     confidence_bar_height: int = 20
     overlay_alpha: float = 0.8
@@ -115,13 +105,11 @@ class MediaPipeConfig:
 
 @dataclass(frozen=True)
 class HistoryConfig:
-    """Configuration for temporal smoothing and history tracking."""
+    """Temporal smoothing, in frames."""
 
-    emotion_history_length: int = 15
+    smoothing_window: int = 10
+    label_hold_frames: int = 5
     confidence_history_length: int = 100
-    emotion_timeline_length: int = 50
-    temporal_smoothing_frames: int = 3
-    dominant_emotion_frames: int = 5
 
 
 # Global application configuration instance

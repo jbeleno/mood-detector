@@ -125,7 +125,7 @@ class StatisticsDisplay:
         """Draw horizontal emotion distribution bars."""
         bar_start_x = panel_x + 20
         bar_start_y = panel_y + 50
-        bar_width = 200
+        bar_width = 110
         bar_height = 15
         bar_spacing = 25
 
@@ -141,9 +141,8 @@ class StatisticsDisplay:
         ]
         emotions_to_show.sort(key=lambda x: x[1], reverse=True)
 
-        for i, (emotion, count) in enumerate(emotions_to_show[:3]):
+        for i, (emotion, count) in enumerate(emotions_to_show):
             percentage = count / total
-            emoji = self.emotion_config.emojis.get(emotion, "😐")
             color = self.emotion_config.colors.get(emotion, (128, 128, 128))
 
             bar_y = bar_start_y + i * bar_spacing
@@ -169,7 +168,7 @@ class StatisticsDisplay:
                 )
 
             # Label text
-            text = f"{emoji} {emotion}: {count} ({percentage:.1%})"
+            text = f"{emotion} {percentage:.0%}"
             cv2.putText(
                 overlay,
                 text,
