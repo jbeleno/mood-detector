@@ -5,8 +5,9 @@ This module contains general-purpose utility functions used throughout
 the application.
 """
 
-import numpy as np
 from typing import Tuple
+
+import numpy as np
 
 
 def normalize_value(value: float, min_val: float, max_val: float) -> float:

@@ -5,9 +5,9 @@ This module defines dataclasses and TypedDicts for representing emotion
 detection results, facial metrics, and session statistics.
 """
 
+import time
 from dataclasses import dataclass, field
 from typing import Dict
-import time
 
 
 @dataclass

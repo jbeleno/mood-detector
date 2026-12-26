@@ -5,13 +5,13 @@ This module handles the rendering of session statistics including
 emotion distribution charts and confidence graphs.
 """
 
+from collections import deque
+
 import cv2
 import numpy as np
-from collections import deque
-from typing import Tuple
 
-from src.models.emotion_data import SessionStatistics
 from config.settings import APP_CONFIG
+from src.models.emotion_data import SessionStatistics
 
 
 class StatisticsDisplay:
