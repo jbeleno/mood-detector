@@ -48,10 +48,11 @@ class EmotionConfig:
                 self,
                 "colors",
                 {
+                    # BGR, the order OpenCV draws in
                     "Neutral": (160, 160, 160),
-                    "Happy": (34, 197, 94),  # Modern green
-                    "Sad": (59, 130, 246),  # Soft blue
-                    "Angry": (239, 68, 68),  # Vibrant red
+                    "Happy": (94, 197, 34),  # Modern green
+                    "Sad": (246, 130, 59),  # Soft blue
+                    "Angry": (68, 68, 239),  # Vibrant red
                 },
             )
 
