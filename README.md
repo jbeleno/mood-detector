@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jbeleno/mood-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/jbeleno/mood-detector/actions/workflows/ci.yml)
 
-Detector de emociones en tiempo real desde la webcam: **MediaPipe Face Landmarker** extrae 478 puntos de la cara y unas reglas sobre su geometría la clasifican como happy, sad o angry, dibujando el resultado con **OpenCV**. No entrena ningún modelo propio.
+Detector de emociones en tiempo real desde la webcam: **MediaPipe Face Landmarker** da 478 puntos y 52 *blendshapes* (puntuaciones de gestos) de la cara, y unas reglas sobre ellos la clasifican como neutral, happy, sad o angry, dibujando el resultado con **OpenCV**. No entrena ningún modelo propio.
 
 ## Instalación
 
@@ -45,27 +45,37 @@ El video se procesa en tu equipo y solo se escribe a disco si pulsas `S`. MediaP
 
 ```
 Frame de la webcam (en espejo)
-  → FaceLandmarkerService   478 puntos normalizados de una cara
-  → FacialAnalyzer          curvatura y apertura de boca, posición de cejas, apertura de ojos
-  → EmotionClassifier       puntuación por emoción + suavizado de la confianza
+  → FaceLandmarkerService   478 puntos y 52 blendshapes de una cara
+  → FacialAnalyzer          sonrisa, comisuras abajo y cejas abajo (media de ambos lados)
+  → EmotionClassifier       promedio de los últimos 10 frames y etiqueta estable
   → UIRenderer / StatisticsDisplay
 ```
 
-Las reglas, con los umbrales de `DetectionThresholds`:
+Cada emoción necesita que su gesto llegue a 0,4 (de 0 a 1, en `DetectionThresholds`):
 
-| Emoción | Regla |
+| Emoción | Blendshapes |
 |---|---|
-| Happy | Curvatura de boca por encima de `smile_threshold` |
-| Sad | Curvatura de boca por debajo de `frown_threshold` |
-| Angry | Posición de cejas por debajo de `-eyebrow_raise_threshold` |
+| Happy | `mouthSmileLeft` / `mouthSmileRight` |
+| Sad | `mouthFrownLeft` / `mouthFrownRight` |
+| Angry | `browDownLeft` / `browDownRight`, sin sonrisa (al reír las cejas también bajan) |
+| Neutral | ninguno de los anteriores |
 
-### Limitaciones conocidas
+La etiqueta solo cambia cuando la nueva se mantiene 5 frames seguidos. Las estadísticas cuentan los frames con rostro de cada emoción.
 
-- La posición de las cejas sale siempre negativa (las cejas están encima de los ojos), así que una cara neutra se clasifica como **Angry**.
-- La métrica de apertura de boca vale siempre 1.0: se normaliza contra sí misma.
-- Las estadísticas de sesión cuentan cambios de emoción, no frames, y la emoción inicial (Happy) no se cuenta hasta que cambia.
-- El suavizado temporal ajusta la confianza mostrada, no la etiqueta.
-- Procesa una sola cara. OpenCV no dibuja emojis: en el indicador de la esquina aparece `?`.
+### Qué tan bien distingue
+
+Probado con 20 fotos de licencia libre, etiquetadas a ojo antes de clasificarlas:
+
+| Expresión | Aciertos |
+|---|---|
+| Happy | 6 de 6 |
+| Neutral | 4 de 4 |
+| Sad | 1 de 5 |
+| Angry | 1 de 5 |
+
+**Sad y Angry casi no se distinguen:** los fallos salen como Neutral (en una foto de Sad no se detectó la cara). `mouthFrown` y `browDown` se quedan cerca de cero en muchas caras que una persona leería como tristes o enfadadas. Para que se detecten hay que marcar mucho el gesto: comisuras claramente abajo o ceño muy bajo. Es una muestra pequeña, con fotos fijas y varias expresiones actuadas; no es una medida de precisión.
+
+Procesa una sola cara.
 
 ## Estructura
 
@@ -77,7 +87,7 @@ src/services/                  cámara, modelo, landmarks, métricas y clasifica
 src/ui/                        panel principal y estadísticas
 src/models/emotion_data.py     dataclasses
 src/utils/                     índices de landmarks y utilidades
-tests/                         reglas, métricas, descarga del modelo y pipeline con una foto de muestra
+tests/                         reglas, métricas, indicador, descarga del modelo y pipeline con una foto
 ```
 
 ## Tests
