@@ -1,66 +1,16 @@
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual environments
-venv/
-venv311/
-ENV/
-env/
-.venv
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
-
-# Project specific
-mood_capture_*.jpg
-*.avi
-*.mp4
-
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
-.hypothesis/
-
-# MyPy
+.venv/
 .mypy_cache/
-.dmypy.json
-dmypy.json
+.pytest_cache/
+.ruff_cache/
+.coverage
+.DS_Store
+.idea/
+.vscode/
 
-# Jupyter Notebook
-.ipynb_checkpoints
+# Photos that `python -m mood.reproduce` downloads and keeps
+data/
 
-# Distribution / packaging
-*.whl
-
-
-# Downloaded face model
-models/face_landmarker.task*
+web/node_modules/
+web/dist/
+web/coverage/

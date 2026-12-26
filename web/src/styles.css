@@ -1,0 +1,466 @@
+:root {
+  --paper: #e4e2da;
+  --text: #1d1c19;
+  --quiet: #4f4d46;
+  --line: #a9a699;
+  --button: #1d1c19;
+  --happy: #f4b81f;
+  --sad: #2c5c9e;
+  --angry: #c23a22;
+  --neutral: #b9bdb6;
+  --unsure: #d9d6ca;
+  --nobody: #cfccc1;
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem) 2.5rem;
+}
+
+h1,
+h2,
+p,
+ol,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+header p {
+  color: var(--quiet);
+}
+
+:focus-visible,
+.file input:focus-visible + span {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* The stage: the picture on one side and what it looks like on the other */
+
+.stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: clamp(24rem, 62vh, 40rem);
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+
+.picture {
+  position: relative;
+  min-width: 0;
+  background: #2a2925;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.5rem 0.9rem 0.6rem;
+  font-size: 0.8125rem;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
+}
+
+figcaption:empty {
+  display: none;
+}
+
+figcaption a {
+  color: inherit;
+}
+
+figcaption a:focus-visible {
+  outline-color: #fff;
+}
+
+.picture button {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+}
+
+.reading {
+  --skin: rgb(255 255 255 / 0.35);
+  --ink: #1d1c19;
+  --inside: #fff;
+  --field: var(--unsure);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--field);
+  transition: background-color 350ms ease-out, color 350ms ease-out;
+}
+
+[data-seen='happy'] .reading {
+  --field: var(--happy);
+}
+
+[data-seen='sad'] .reading {
+  --field: var(--sad);
+  --skin: rgb(255 255 255 / 0.16);
+  --ink: #fff;
+  --inside: #16345e;
+}
+
+[data-seen='angry'] .reading {
+  --field: var(--angry);
+  --skin: rgb(255 255 255 / 0.16);
+  --ink: #fff;
+  --inside: #5f170b;
+}
+
+[data-seen='neutral'] .reading {
+  --field: var(--neutral);
+}
+
+[data-seen='nobody'] .reading {
+  --field: var(--nobody);
+}
+
+.verdict {
+  min-height: 8.25rem;
+  padding: 0 1.75rem 1.5rem;
+}
+
+.name {
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.detail {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+/* The last minute of the camera */
+
+.timeline {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.minute {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  height: 1.25rem;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.07);
+  border-radius: 0.35rem;
+}
+
+.minute span {
+  flex: 0 0 auto;
+  background: var(--unsure);
+}
+
+[data-seen='happy']:is(span) {
+  background: var(--happy);
+}
+
+[data-seen='sad']:is(span) {
+  background: var(--sad);
+}
+
+[data-seen='angry']:is(span) {
+  background: var(--angry);
+}
+
+[data-seen='neutral']:is(span) {
+  background: var(--neutral);
+}
+
+.minute [data-seen='nobody'] {
+  background: transparent;
+}
+
+/* What to read */
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+button,
+.file span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  background: #f6f5f0;
+  border: 1px solid #77746a;
+  border-radius: 0.6rem;
+}
+
+button:hover,
+.file:hover span {
+  background: #fff;
+}
+
+button.main {
+  color: #fff;
+  background: var(--button);
+  border-color: var(--button);
+}
+
+button.main:hover {
+  background: #3a3832;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+#examples {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#examples button {
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+}
+
+#examples button[aria-pressed='true'] {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+#examples img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--text);
+}
+
+.problem {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  color: #7a1d0d;
+  background: #f8e4dd;
+  border-radius: 0.6rem;
+}
+
+/* How far to trust it */
+
+.trust {
+  margin-top: 2.5rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+#found {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 1rem;
+}
+
+#found li {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.dots {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.dots i {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+}
+
+.dots .right {
+  background: var(--text);
+}
+
+.dots .unsure {
+  border-color: #8b887d;
+  border-style: dashed;
+}
+
+.dots .wrong {
+  background: linear-gradient(45deg, transparent 44%, var(--angry) 44% 56%, transparent 56%);
+  border-color: var(--angry);
+}
+
+.trust p,
+footer {
+  max-width: 46rem;
+  margin-top: 1.1rem;
+}
+
+footer {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  color: var(--quiet);
+  border-top: 1px solid var(--line);
+}
+
+@media (width < 48rem) {
+  .stage {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+    height: clamp(30rem, 78svh, 40rem);
+  }
+
+  .reading {
+    /* If the canvas could stretch its row, it would grow a little with every frame it draws. */
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 42% 1fr;
+    align-items: center;
+  }
+
+  .verdict {
+    min-height: 0;
+    padding: 0 1rem 0 0;
+  }
+
+  .reading canvas {
+    grid-area: 1 / 1;
+  }
+
+  /* Without a face there is no drawing: the words take its place. */
+  :is([data-seen='nobody'], [data-seen='waiting']) .verdict {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-left: 1rem;
+  }
+
+  .name {
+    font-size: 1.9rem;
+  }
+
+  .detail {
+    font-size: 0.9375rem;
+  }
+
+  .sources > button,
+  .file,
+  .file span {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  #examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+    order: -1;
+    width: 100%;
+  }
+
+  #examples button {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .toggle {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading {
+    transition: none;
+  }
+}
+
+/* Not `hidden`: some phones stop the frames of a video that is not laid out. */
+#video {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

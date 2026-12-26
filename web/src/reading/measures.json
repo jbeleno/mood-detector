@@ -1,0 +1,136 @@
+{
+ "photos": 186,
+ "authors": 167,
+ "labels": {
+  "all": {
+   "photos": 71,
+   "same": 51
+  },
+  "happy": {
+   "photos": 13,
+   "same": 11
+  },
+  "sad": {
+   "photos": 5,
+   "same": 3
+  },
+  "angry": {
+   "photos": 6,
+   "same": 3
+  },
+  "neutral": {
+   "photos": 17,
+   "same": 15
+  },
+  "unclear": {
+   "photos": 30,
+   "same": 19
+  }
+ },
+ "ways": {
+  "usual": {
+   "right": 0.4032,
+   "balanced": 0.25,
+   "low": 0.25,
+   "high": 0.25
+  },
+  "first_version": {
+   "right": 0.6129,
+   "balanced": 0.497,
+   "low": 0.4395,
+   "high": 0.5526
+  },
+  "reader": {
+   "right": 0.672,
+   "balanced": 0.6291,
+   "low": 0.5583,
+   "high": 0.7018
+  }
+ },
+ "gain": {
+  "value": 0.1321,
+  "low": 0.0612,
+  "high": 0.2082
+ },
+ "sure": {
+  "share": 0.6344,
+  "right": 0.7797
+ },
+ "faces": {
+  "happy": {
+   "photos": 47,
+   "right": 0.7447,
+   "unsure": 0.1915,
+   "wrong": 0.0638
+  },
+  "sad": {
+   "photos": 22,
+   "right": 0.2727,
+   "unsure": 0.3182,
+   "wrong": 0.4091
+  },
+  "angry": {
+   "photos": 42,
+   "right": 0.5476,
+   "unsure": 0.381,
+   "wrong": 0.0714
+  },
+  "neutral": {
+   "photos": 75,
+   "right": 0.3733,
+   "unsure": 0.48,
+   "wrong": 0.1467
+  }
+ },
+ "first_version_by_face": {
+  "happy": 0.7447,
+  "sad": 0.0909,
+  "angry": 0.2857,
+  "neutral": 0.8667
+ },
+ "mixed": [
+  [
+   39,
+   5,
+   1,
+   2
+  ],
+  [
+   3,
+   8,
+   3,
+   8
+  ],
+  [
+   2,
+   4,
+   27,
+   9
+  ],
+  [
+   4,
+   15,
+   5,
+   51
+  ]
+ ],
+ "mouth": {
+  "angry_open": {
+   "photos": 28,
+   "says_angry": 0.7857
+  },
+  "angry_closed": {
+   "photos": 14,
+   "says_angry": 0.0714
+  },
+  "unclear_open": {
+   "photos": 41,
+   "says_angry": 0.5854
+  }
+ },
+ "unclear": {
+  "photos": 128,
+  "unsure": 0.4688
+ },
+ "gestures": 32
+}

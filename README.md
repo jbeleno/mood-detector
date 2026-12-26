@@ -1,104 +1,58 @@
-# Mood Detector — Real-time emotion detection
+# Mood Detector
 
-[![CI](https://github.com/jbeleno/mood-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/jbeleno/mood-detector/actions/workflows/ci.yml)
+Una página que mira una cara y dice qué parece: alegre, triste, enfadada o neutra. Y cuando no lo ve claro, lo dice. Funciona con tu cámara, con una foto tuya o con los ejemplos que trae, y **la imagen no sale de tu dispositivo**.
 
-Detector de emociones en tiempo real desde la webcam: **MediaPipe Face Landmarker** da 478 puntos y 52 *blendshapes* (puntuaciones de gestos) de la cara, y unas reglas sobre ellos la clasifican como neutral, happy, sad o angry, dibujando el resultado con **OpenCV**. No entrena ningún modelo propio.
+![La página: a la izquierda una foto con las líneas de la cara; a la derecha, esas mismas líneas dibujadas y lo que parecen](docs/img/demo.jpg)
 
-## Instalación
+## Pruébala
 
-Requisitos: [uv](https://docs.astral.sh/uv/) (instala Python 3.12 o superior si no lo tienes), una webcam y conexión a internet la primera vez. En Linux, además: `sudo apt-get install libgl1 libegl1 libgles2 libportaudio2`.
+Hace falta Node 24.
 
 ```bash
 git clone https://github.com/jbeleno/mood-detector.git
-cd mood-detector
-uv sync
-uv run pytest      # comprueba la instalación sin encender la cámara
-uv run python main.py
+cd mood-detector/web
+npm ci
+npm run demo        # http://localhost:4173
 ```
 
-El modelo (`face_landmarker.task`, 3,6 MB) se descarga solo desde el almacenamiento de Google la primera vez, se guarda en `models/` y se verifica con SHA-256.
+Se abre con una foto ya leída y otras seis de ejemplo; en dos de ellas duda. Con la cámara, debajo aparece el último minuto y cuánto ha durado cada cara; la captura solo se guarda si la pides. La página se adapta al móvil, pero los navegadores solo dejan usar la cámara en páginas `https`: hay que publicar la carpeta `web/dist`, que son ficheros sueltos y no necesita servidor propio.
 
-### Controles
+## Cuánto acierta
 
-Con la ventana del video enfocada:
+Medido con 186 fotos libres, cada una leída por un lector que no había visto a ese autor. Qué parece cada cara lo dijo un modelo de visión que solo veía la cara. Nadie más lo ha revisado, y al mirar 71 por segunda vez repitió la respuesta en 51, así que estas cifras son una orientación. Cuántas reconoce:
 
-| Tecla | Acción |
-|---|---|
-| `Q` | Salir |
-| `S` | Guardar captura (`mood_capture_<timestamp>.jpg`) |
-| `R` | Reiniciar las estadísticas de la sesión |
-| `C` | Mostrar u ocultar las métricas y los puntos de referencia |
-| `G` | Mostrar u ocultar la gráfica de confianza |
-| `H` | Imprimir la ayuda en la terminal |
+| | Primera versión | Ahora, contando los «quizá» | Ahora, cuando lo afirma |
+| --- | --- | --- | --- |
+| Alegre | 74 % | 83 % | 74 % |
+| Triste | 9 % | 36 % | 27 % |
+| Enfadada | 29 % | 64 % | 55 % |
+| Neutra | 87 % | 68 % | 37 % |
+| **Media de las cuatro** | **50 %** | **63 %** (entre 56 y 70) | |
 
-### Problemas típicos
+Solo afirma algo en el 63 % de las fotos, y ahí acierta el 78 %. En las demás dice «quizá». Eso, con caras que son claramente una de las cuatro. Con las que no, como quien habla o saca la lengua, solo duda en el 47 %: en el resto afirma algo que no es. La página enseña esto mismo debajo de la lectura.
 
-- **`Failed to open camera at index 0`**: en macOS, da permiso de cámara a la terminal (Ajustes del Sistema → Privacidad y seguridad → Cámara). Si hay varias cámaras, cambia `device_index` en `config/settings.py`.
-- **`Could not download the face model`**: descarga a mano el archivo de la URL que muestra el error y guárdalo como `models/face_landmarker.task`.
-- **`libGL.so.1`, `libGLESv2.so.2` o `PortAudio library not found` en Linux**: faltan las librerías del sistema indicadas en los requisitos.
+**Lo que peor hace:** las caras tristes, los enfados con la boca cerrada (reconoce 1 de 14) y la gente que habla o canta, que puede parecerle enfadada. La primera versión acertaba más en las neutras porque respondía «neutra» a seis de cada diez fotos.
 
-## Privacidad
+Detalle, con lo que confunde y de dónde salen las fotos: [evaluación](docs/evaluacion.md). Para qué sirve y para qué no: [ficha del lector](docs/ficha.md).
 
-El video se procesa en tu equipo y solo se escribe a disco si pulsas `S`. MediaPipe Tasks sí envía a Google métricas de uso y rendimiento de la librería (no las imágenes) y no ofrece una opción para desactivarlo: ver el [aviso de privacidad](https://developers.google.com/edge/mediapipe/solutions/privacy).
+**Una cara no es una emoción.** Se puede sonreír sin estar alegre y fruncir el ceño para leer mejor. Una [revisión de más de mil trabajos](https://doi.org/10.1177/1529100619832930) concluye que una sonrisa no basta para saber que alguien está contento, ni un ceño para saber que está enfadado. Esto lee gestos.
 
-## Cómo funciona
+## Qué pasa con tu imagen
 
-```
-Frame de la webcam (en espejo)
-  → FaceLandmarkerService   478 puntos y 52 blendshapes de una cara
-  → FacialAnalyzer          sonrisa, comisuras abajo y cejas abajo (media de ambos lados)
-  → EmotionClassifier       promedio de los últimos 10 frames y etiqueta estable
-  → UIRenderer / StatisticsDisplay
-```
+- Todo se calcula en el navegador. No hay servidor que reciba nada.
+- La página tiene prohibido conectarse a otro sitio: la regla está en [`index.html`](web/index.html) (`connect-src 'self'`) y la hace cumplir el navegador. MediaPipe, la librería que encuentra la cara, [envía datos de uso a Google](https://developers.google.com/edge/mediapipe/solutions/privacy); aquí no puede.
+- La cámara se apaga sola en cuanto la página deja de verse, y no vuelve a encenderse si no se lo pides.
+- No guarda fotos, ni vídeo, ni un historial. Al apagar la cámara o cerrar la página no queda nada.
 
-Cada emoción necesita que su gesto llegue a 0,4 (de 0 a 1, en `DetectionThresholds`):
-
-| Emoción | Blendshapes |
-|---|---|
-| Happy | `mouthSmileLeft` / `mouthSmileRight` |
-| Sad | `mouthFrownLeft` / `mouthFrownRight` |
-| Angry | `browDownLeft` / `browDownRight`, sin sonrisa (al reír las cejas también bajan) |
-| Neutral | ninguno de los anteriores |
-
-La etiqueta solo cambia cuando la nueva se mantiene 5 frames seguidos. Las estadísticas cuentan los frames con rostro de cada emoción.
-
-### Qué tan bien distingue
-
-Probado con 20 fotos de licencia libre, etiquetadas a ojo antes de clasificarlas:
-
-| Expresión | Aciertos |
-|---|---|
-| Happy | 6 de 6 |
-| Neutral | 4 de 4 |
-| Sad | 1 de 5 |
-| Angry | 1 de 5 |
-
-**Sad y Angry casi no se distinguen:** los fallos salen como Neutral (en una foto de Sad no se detectó la cara). `mouthFrown` y `browDown` se quedan cerca de cero en muchas caras que una persona leería como tristes o enfadadas. Para que se detecten hay que marcar mucho el gesto: comisuras claramente abajo o ceño muy bajo. Es una muestra pequeña, con fotos fijas y varias expresiones actuadas; no es una medida de precisión.
-
-Procesa una sola cara.
-
-## Estructura
-
-```
-main.py                        punto de entrada
-config/settings.py             cámara, umbrales, interfaz y MediaPipe
-src/core/detector.py           bucle principal y teclado
-src/services/                  cámara, modelo, landmarks, métricas y clasificador
-src/ui/                        panel principal y estadísticas
-src/models/emotion_data.py     dataclasses
-src/utils/                     índices de landmarks y utilidades
-tests/                         reglas, métricas, indicador, descarga del modelo y pipeline con una foto
-```
-
-## Tests
+## Trabajar en él
 
 ```bash
-uv run ruff check .
-uv run pytest
+./check.sh                              # todo lo que tiene que pasar: estilo, tipos, tests y cobertura
+uv run python -m mood.reproduce         # baja las fotos, aprende, mide y escribe el lector y el informe
 ```
 
-No usan la cámara. El test del pipeline descarga el modelo y una foto de muestra de MediaPipe.
+Para las dos hace falta [uv](https://docs.astral.sh/uv/getting-started/installation/). Las fotos se bajan de Wikimedia Commons de una en una, unos 15 minutos la primera vez. [Cómo está organizado y por qué](docs/arquitectura.md).
 
 ## Licencia
 
-Proyecto personal, disponible para uso educativo y comercial.
+Proyecto personal, disponible para uso educativo y comercial. El modelo que encuentra la cara es [Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker) de Google, Apache 2.0. Las fotos de ejemplo llevan su autor y su licencia al pie.
