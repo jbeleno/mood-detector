@@ -4,9 +4,10 @@ Camera capture service.
 This module handles video capture from the camera using OpenCV.
 """
 
+from typing import Optional, Tuple
+
 import cv2
 import numpy as np
-from typing import Optional, Tuple
 
 from config.settings import APP_CONFIG
 

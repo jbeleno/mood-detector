@@ -106,11 +106,9 @@ class UIConfig:
 
 @dataclass(frozen=True)
 class MediaPipeConfig:
-    """MediaPipe Face Mesh configuration."""
+    """MediaPipe Face Landmarker configuration."""
 
-    static_image_mode: bool = False
     max_num_faces: int = 1
-    refine_landmarks: bool = True
     min_detection_confidence: float = 0.7
     min_tracking_confidence: float = 0.7
 

@@ -5,20 +5,21 @@ This module contains the MoodDetector class which orchestrates all components
 of the emotion detection system.
 """
 
-import cv2
 import time
-import mediapipe as mp
-import numpy as np
-from typing import Optional
 
-from src.services import (
-    FacialAnalyzer,
-    EmotionClassifier,
-    CameraService,
-)
-from src.ui import UIRenderer, StatisticsDisplay
-from src.models.emotion_data import SessionStatistics
+import cv2
+import numpy as np
+
 from config.settings import APP_CONFIG
+from src.models.emotion_data import SessionStatistics
+from src.services import (
+    CameraService,
+    EmotionClassifier,
+    FaceLandmarkerService,
+    FacialAnalyzer,
+    ensure_model,
+)
+from src.ui import StatisticsDisplay, UIRenderer
 
 
 class MoodDetector:
@@ -37,34 +38,22 @@ class MoodDetector:
         camera: Manages camera capture.
         ui_renderer: Renders the main UI overlay.
         stats_display: Renders statistics panel.
-        face_mesh: MediaPipe Face Mesh detector.
+        face_landmarker: MediaPipe Face Landmarker detector.
         statistics: Session statistics tracker.
     """
 
     def __init__(self):
         """Initialize the Mood Detector with all required components."""
+        # The model is resolved first so a download error never leaves the camera open
+        model_path = ensure_model()
+
         # Initialize services
         self.facial_analyzer = FacialAnalyzer()
         self.emotion_classifier = EmotionClassifier()
+        self.face_landmarker = FaceLandmarkerService(model_path)
         self.camera = CameraService()
         self.ui_renderer = UIRenderer()
         self.stats_display = StatisticsDisplay()
-
-        # Initialize MediaPipe Face Mesh
-        mp_config = APP_CONFIG["mediapipe"]
-        mp_face_mesh = mp.solutions.face_mesh
-        self.face_mesh = mp_face_mesh.FaceMesh(
-            static_image_mode=mp_config.static_image_mode,
-            max_num_faces=mp_config.max_num_faces,
-            refine_landmarks=mp_config.refine_landmarks,
-            min_detection_confidence=mp_config.min_detection_confidence,
-            min_tracking_confidence=mp_config.min_tracking_confidence,
-        )
-
-        # MediaPipe drawing utilities
-        self.mp_drawing = mp.solutions.drawing_utils
-        self.mp_drawing_styles = mp.solutions.drawing_styles
-        self.mp_face_mesh_module = mp_face_mesh
 
         # Session tracking
         self.statistics = SessionStatistics()
@@ -94,13 +83,13 @@ class MoodDetector:
                 self.statistics.total_frames = frame_count
                 h, w, c = image.shape
 
-                # Process frame with MediaPipe
+                # Detect face landmarks
                 image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-                results = self.face_mesh.process(image_rgb)
+                faces = self.face_landmarker.detect(image_rgb)
 
                 # Process detections
-                if results.multi_face_landmarks:
-                    for face_landmarks in results.multi_face_landmarks:
+                if faces:
+                    for face_landmarks in faces:
                         # Analyze facial features
                         metrics = self.facial_analyzer.analyze_face(face_landmarks)
 
@@ -131,13 +120,7 @@ class MoodDetector:
                         )
 
                         # Draw facial mesh contours
-                        self.mp_drawing.draw_landmarks(
-                            image=image,
-                            landmark_list=face_landmarks,
-                            connections=self.mp_face_mesh_module.FACEMESH_CONTOURS,
-                            landmark_drawing_spec=None,
-                            connection_drawing_spec=self.mp_drawing_styles.get_default_face_mesh_contours_style(),
-                        )
+                        self.ui_renderer.draw_contours(image, face_landmarks)
                 else:
                     # No face detected
                     cv2.putText(
@@ -210,8 +193,6 @@ class MoodDetector:
         Returns:
             True to continue, False to exit.
         """
-        thresholds = APP_CONFIG["thresholds"]
-
         if key == ord("q"):
             print("\n👋 Closing application...")
             return False
@@ -289,7 +270,7 @@ class MoodDetector:
         print("🧹 Releasing resources...")
         self.camera.release()
         cv2.destroyAllWindows()
-        self.face_mesh.close()
+        self.face_landmarker.close()
         print("✅ Resources released successfully")
 
     def _display_final_statistics(self) -> None:

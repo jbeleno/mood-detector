@@ -2,11 +2,12 @@
 Facial feature analysis service.
 
 This module provides the FacialAnalyzer class which extracts and calculates
-facial metrics from MediaPipe Face Mesh landmarks.
+facial metrics from MediaPipe face landmarks.
 """
 
-import numpy as np
 from typing import Any
+
+import numpy as np
 
 from src.models.emotion_data import FacialMetrics
 from src.utils.landmarks import FACIAL_LANDMARKS
@@ -17,7 +18,7 @@ class FacialAnalyzer:
 
     This class implements algorithms to calculate facial feature measurements
     such as mouth curvature, eye openness, and eyebrow positions from
-    MediaPipe Face Mesh landmarks.
+    MediaPipe face landmarks.
 
     The calculated metrics are normalized and suitable for emotion classification.
     """
@@ -30,7 +31,7 @@ class FacialAnalyzer:
         """Analyze all facial features and return comprehensive metrics.
 
         Args:
-            face_landmarks: MediaPipe Face Mesh landmark results.
+            face_landmarks: Sequence of normalized landmarks of one face.
 
         Returns:
             FacialMetrics object containing all calculated measurements.
@@ -51,17 +52,17 @@ class FacialAnalyzer:
         3. Aspect ratio: Width-to-height ratio of mouth
 
         Args:
-            landmarks: MediaPipe Face Mesh landmarks object.
+            landmarks: Sequence of normalized landmarks of one face.
 
         Returns:
             Normalized curvature value (-1 to 1).
             Positive values indicate smile, negative indicate frown.
         """
         # Extract key mouth landmark points
-        left_corner = landmarks.landmark[self.landmarks.MOUTH_CORNERS[0]]
-        right_corner = landmarks.landmark[self.landmarks.MOUTH_CORNERS[1]]
-        center_upper = landmarks.landmark[self.landmarks.MOUTH_CENTER_UPPER[0]]
-        center_lower = landmarks.landmark[self.landmarks.MOUTH_CENTER_LOWER[0]]
+        left_corner = landmarks[self.landmarks.MOUTH_CORNERS[0]]
+        right_corner = landmarks[self.landmarks.MOUTH_CORNERS[1]]
+        center_upper = landmarks[self.landmarks.MOUTH_CENTER_UPPER[0]]
+        center_lower = landmarks[self.landmarks.MOUTH_CENTER_LOWER[0]]
 
         # Method 1: Basic curvature using corner midpoint
         corner_midpoint_y = (left_corner.y + right_corner.y) / 2
@@ -69,8 +70,8 @@ class FacialAnalyzer:
         basic_curve = mouth_center_y - corner_midpoint_y
 
         # Method 2: Inner mouth curvature for subtle expressions
-        inner_left = landmarks.landmark[self.landmarks.MOUTH_INNER_CORNERS[0]]
-        inner_right = landmarks.landmark[self.landmarks.MOUTH_INNER_CORNERS[1]]
+        inner_left = landmarks[self.landmarks.MOUTH_INNER_CORNERS[0]]
+        inner_right = landmarks[self.landmarks.MOUTH_INNER_CORNERS[1]]
         inner_midpoint_y = (inner_left.y + inner_right.y) / 2
         inner_curve = mouth_center_y - inner_midpoint_y
 
@@ -94,16 +95,14 @@ class FacialAnalyzer:
         accurate openness metric for detecting expressions.
 
         Args:
-            landmarks: MediaPipe Face Mesh landmarks object.
+            landmarks: Sequence of normalized landmarks of one face.
 
         Returns:
             Normalized openness value (0 to 1).
         """
         # Extract mouth boundary points
-        mouth_top = landmarks.landmark[self.landmarks.MOUTH_TOP[0]]
-        mouth_bottom = landmarks.landmark[self.landmarks.MOUTH_BOTTOM[0]]
-        mouth_left = landmarks.landmark[self.landmarks.MOUTH_CORNERS[0]]
-        mouth_right = landmarks.landmark[self.landmarks.MOUTH_CORNERS[1]]
+        mouth_top = landmarks[self.landmarks.MOUTH_TOP[0]]
+        mouth_bottom = landmarks[self.landmarks.MOUTH_BOTTOM[0]]
 
         # Calculate vertical opening (primary metric)
         vertical_openness = mouth_bottom.y - mouth_top.y
@@ -126,20 +125,20 @@ class FacialAnalyzer:
         positive values indicate raised eyebrows.
 
         Args:
-            landmarks: MediaPipe Face Mesh landmarks object.
+            landmarks: Sequence of normalized landmarks of one face.
 
         Returns:
             Normalized eyebrow position (-1 to 1).
         """
         # Left eyebrow points
-        left_inner = landmarks.landmark[self.landmarks.LEFT_EYEBROW_INNER[0]]
-        left_outer = landmarks.landmark[self.landmarks.LEFT_EYEBROW_OUTER[0]]
-        left_mid = landmarks.landmark[self.landmarks.LEFT_EYEBROW_MID[0]]
+        left_inner = landmarks[self.landmarks.LEFT_EYEBROW_INNER[0]]
+        left_outer = landmarks[self.landmarks.LEFT_EYEBROW_OUTER[0]]
+        left_mid = landmarks[self.landmarks.LEFT_EYEBROW_MID[0]]
 
         # Right eyebrow points
-        right_inner = landmarks.landmark[self.landmarks.RIGHT_EYEBROW_INNER[0]]
-        right_outer = landmarks.landmark[self.landmarks.RIGHT_EYEBROW_OUTER[0]]
-        right_mid = landmarks.landmark[self.landmarks.RIGHT_EYEBROW_MID[0]]
+        right_inner = landmarks[self.landmarks.RIGHT_EYEBROW_INNER[0]]
+        right_outer = landmarks[self.landmarks.RIGHT_EYEBROW_OUTER[0]]
+        right_mid = landmarks[self.landmarks.RIGHT_EYEBROW_MID[0]]
 
         # Calculate average eyebrow height
         left_eyebrow_y = (left_inner.y + left_outer.y + left_mid.y) / 3
@@ -147,12 +146,12 @@ class FacialAnalyzer:
         avg_eyebrow_y = (left_eyebrow_y + right_eyebrow_y) / 2
 
         # Eye reference points
-        left_eye_y = landmarks.landmark[self.landmarks.LEFT_EYE_TOP[0]].y
-        right_eye_y = landmarks.landmark[self.landmarks.RIGHT_EYE_TOP[0]].y
+        left_eye_y = landmarks[self.landmarks.LEFT_EYE_TOP[0]].y
+        right_eye_y = landmarks[self.landmarks.RIGHT_EYE_TOP[0]].y
         avg_eye_y = (left_eye_y + right_eye_y) / 2
 
         # Nose reference for normalization
-        nose_tip = landmarks.landmark[self.landmarks.NOSE_TIP[0]]
+        nose_tip = landmarks[self.landmarks.NOSE_TIP[0]]
 
         # Calculate normalized difference
         eyebrow_eye_diff = avg_eyebrow_y - avg_eye_y
@@ -170,22 +169,22 @@ class FacialAnalyzer:
         for robust eye openness detection.
 
         Args:
-            landmarks: MediaPipe Face Mesh landmarks object.
+            landmarks: Sequence of normalized landmarks of one face.
 
         Returns:
             Normalized average eye openness (0 to 1).
         """
         # Left eye landmarks
-        left_eye_top = landmarks.landmark[self.landmarks.LEFT_EYE_TOP[0]]
-        left_eye_bottom = landmarks.landmark[self.landmarks.LEFT_EYE_BOTTOM[0]]
-        left_eye_inner = landmarks.landmark[self.landmarks.LEFT_EYE_INNER[0]]
-        left_eye_outer = landmarks.landmark[self.landmarks.LEFT_EYE_OUTER[0]]
+        left_eye_top = landmarks[self.landmarks.LEFT_EYE_TOP[0]]
+        left_eye_bottom = landmarks[self.landmarks.LEFT_EYE_BOTTOM[0]]
+        left_eye_inner = landmarks[self.landmarks.LEFT_EYE_INNER[0]]
+        left_eye_outer = landmarks[self.landmarks.LEFT_EYE_OUTER[0]]
 
         # Right eye landmarks
-        right_eye_top = landmarks.landmark[self.landmarks.RIGHT_EYE_TOP[0]]
-        right_eye_bottom = landmarks.landmark[self.landmarks.RIGHT_EYE_BOTTOM[0]]
-        right_eye_inner = landmarks.landmark[self.landmarks.RIGHT_EYE_INNER[0]]
-        right_eye_outer = landmarks.landmark[self.landmarks.RIGHT_EYE_OUTER[0]]
+        right_eye_top = landmarks[self.landmarks.RIGHT_EYE_TOP[0]]
+        right_eye_bottom = landmarks[self.landmarks.RIGHT_EYE_BOTTOM[0]]
+        right_eye_inner = landmarks[self.landmarks.RIGHT_EYE_INNER[0]]
+        right_eye_outer = landmarks[self.landmarks.RIGHT_EYE_OUTER[0]]
 
         # Calculate vertical openness for each eye
         left_eye_vertical = left_eye_bottom.y - left_eye_top.y

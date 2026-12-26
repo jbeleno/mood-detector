@@ -61,3 +61,6 @@ dmypy.json
 # Distribution / packaging
 *.whl
 
+
+# Downloaded face model
+models/face_landmarker.task*

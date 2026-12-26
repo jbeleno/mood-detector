@@ -2,16 +2,17 @@
 UI rendering module.
 
 This module handles all visual rendering for the emotion detection interface,
-including overlays, animations, and metric displays.
+including overlays and metric displays.
 """
 
-import cv2
-import math
-import numpy as np
 from typing import Any, Tuple
 
-from src.models.emotion_data import EmotionResult
+import cv2
+import mediapipe as mp
+import numpy as np
+
 from config.settings import APP_CONFIG
+from src.models.emotion_data import EmotionResult
 
 
 class UIRenderer:
@@ -23,14 +24,12 @@ class UIRenderer:
     Attributes:
         emotion_config: Emotion colors and display configuration.
         ui_config: UI layout and sizing configuration.
-        pulse_animation: Animation counter for pulse effects.
     """
 
     def __init__(self):
         """Initialize the UI renderer with configuration."""
         self.emotion_config = APP_CONFIG["emotions"]
         self.ui_config = APP_CONFIG["ui"]
-        self.pulse_animation = 0
         self.show_metrics = True
 
     def draw_emotion_overlay(
@@ -86,7 +85,7 @@ class UIRenderer:
         # Draw title
         self._draw_title(overlay, panel_x, panel_y, panel_w)
 
-        # Draw emotion with animation
+        # Draw emotion
         self._draw_emotion(
             overlay, result.emotion, emotion_color, panel_x, panel_y
         )
@@ -144,13 +143,7 @@ class UIRenderer:
         x: int,
         y: int,
     ) -> None:
-        """Draw emotion name with animated circle."""
-        emoji = self.emotion_config.emojis.get(emotion, "😐")
-
-        # Pulse animation
-        pulse_factor = 1.0 + 0.1 * math.sin(self.pulse_animation * 0.1)
-        self.pulse_animation += 1
-
+        """Draw emotion name with its colored circle."""
         emoji_x, emoji_y = x + 30, y + 80
 
         # Draw circular background for emoji
@@ -177,7 +170,7 @@ class UIRenderer:
         x: int,
         y: int,
     ) -> None:
-        """Draw animated confidence bar."""
+        """Draw confidence bar."""
         bar_x = x + 30
         bar_y = y + 110
         bar_w = self.ui_config.confidence_bar_width
@@ -322,11 +315,22 @@ class UIRenderer:
         important_points = FACIAL_LANDMARKS.get_important_points()
 
         for point in important_points:
-            x = int(landmarks.landmark[point].x * w)
-            y = int(landmarks.landmark[point].y * h)
+            x = int(landmarks[point].x * w)
+            y = int(landmarks[point].y * h)
             cv2.circle(image, (x, y), 2, (0, 255, 0), -1)
 
         return image
+
+    def draw_contours(self, image: np.ndarray, landmarks: Any) -> None:
+        """Draw the face mesh contours on the image, in place."""
+        vision = mp.tasks.vision
+        vision.drawing_utils.draw_landmarks(
+            image=image,
+            landmark_list=landmarks,
+            connections=vision.FaceLandmarksConnections.FACE_LANDMARKS_CONTOURS,
+            landmark_drawing_spec=None,
+            connection_drawing_spec=vision.drawing_styles.get_default_face_mesh_contours_style(),
+        )
 
     def toggle_metrics(self) -> None:
         """Toggle visibility of detailed metrics."""

@@ -5,12 +5,13 @@ This module implements the emotion detection logic using facial metrics
 and temporal smoothing algorithms.
 """
 
-import numpy as np
 from collections import deque
-from typing import Dict, Tuple, List, Optional
+from typing import Dict, Optional, Tuple
 
-from src.models.emotion_data import EmotionResult, FacialMetrics
+import numpy as np
+
 from config.settings import APP_CONFIG
+from src.models.emotion_data import EmotionResult, FacialMetrics
 
 
 class EmotionClassifier:
